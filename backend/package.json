@@ -7,16 +7,21 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "postinstall": "node scripts/ensure-env.js && prisma generate",
-    "db:migrate": "node scripts/ensure-env.js && prisma migrate deploy",
-    "db:migrate:new": "node scripts/ensure-env.js && prisma migrate dev",
+    "db:migrate": "node scripts/ensure-env.js && prisma migrate deploy && prisma generate",
+    "db:migrate:new": "node scripts/ensure-env.js && prisma migrate dev && prisma generate",
     "db:studio": "prisma studio"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@prisma/adapter-better-sqlite3": "7.10.1",
     "@prisma/client": "7.10.1",
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^2.5.0"
   },
   "devDependencies": {
     "prisma": "7.10.1"

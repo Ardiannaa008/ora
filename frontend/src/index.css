@@ -3,6 +3,8 @@
   --plum: #3d1e4f;
   --coral: #ff6b5b;
   --cream: #fff7f0;
+  --line: #ecdfe9; /* soft plum-tinted borders */
+  --line-strong: #cdb8cf;
 
   --font-heading: 'Fraunces', Georgia, serif;
   --font-body: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;

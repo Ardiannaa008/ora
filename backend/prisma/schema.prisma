@@ -17,19 +17,27 @@ datasource db {
 // One salon = one location (v1). Branding and booking rules are settings,
 // never custom code (business.md: "one product, branded per salon").
 model Salon {
-  id      String  @id @default(cuid())
-  name    String
-  slug    String  @unique // the link: ora-booking.com/<slug>
-  address String?
-  city    String?
-  phone   String // shown when online changes are blocked ("Call the salon")
-  email   String?
+  id       String  @id @default(cuid())
+  name     String
+  slug     String  @unique // the link: ora-booking.com/<slug>
+  address  String?
+  city     String?
+  phone    String // shown when online changes are blocked ("Call the salon")
+  email    String?
+  timezone String  @default("Europe/Skopje") // Skopje and Prishtina share the same time zone
 
   // Branding (Flow 1, step 6)
   logoUrl       String?
   coverPhotoUrl String?
   primaryColor  String? // hex, e.g. "#3D1E4F"
   accentColor   String?
+  description   String? // short "about us" text on the booking page
+  instagram     String? // handle without @
+
+  // The booking page is only public after the owner clicks "Publish"
+  published      Boolean @default(false)
+  // Chat box on the booking page (answers from services, hours, rules and the FAQ)
+  chatbotEnabled Boolean @default(true)
 
   // Booking rules, with the defaults from rules-and-flows.md
   cancelWindowHours    Int @default(24) // rule 1, allowed 2–48
@@ -54,19 +62,22 @@ model Salon {
   openingHours OpeningHours[]
   clients      Client[]
   bookings     Booking[]
+  faqs         Faq[]
 }
 
 // Owners, staff and the platform admin. Clients are NOT users (they have no account).
+// Staff added by the owner don't need an email or password yet (no staff login in this version).
 model User {
-  id        String   @id @default(cuid())
-  salonId   String? // null only for role "admin" (platform admin)
-  name      String
-  email     String   @unique
-  phone     String?
-  role      String // owner | staff | admin
-  active    Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id           String   @id @default(cuid())
+  salonId      String? // null only for role "admin" (platform admin)
+  name         String
+  email        String?  @unique // required for people who log in (owner, admin)
+  passwordHash String? // bcrypt hash, never the password itself
+  phone        String?
+  role         String // owner | staff | admin
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   salon           Salon?         @relation(fields: [salonId], references: [id])
   services        StaffService[]
@@ -208,4 +219,32 @@ model Booking {
   @@index([staffId, startsAt]) // fast "is this slot free?" checks
   @@index([salonId, startsAt]) // the owner's calendar
   @@index([clientId])
+}
+
+// Questions and answers the owner writes ("Do you take cards?").
+// Shown on the booking page and used by the chat box.
+model Faq {
+  id        String   @id @default(cuid())
+  salonId   String
+  question  String
+  answer    String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  salon Salon @relation(fields: [salonId], references: [id], onDelete: Cascade)
+
+  @@index([salonId])
+}
+
+// How much the AI chat box cost in one month (all salons together), so Ora can stop
+// before going over the monthly budget. Cost is stored in millionths of a dollar
+// (costMicros = 12345 means $0.012345) to avoid rounding errors.
+model AiSpend {
+  month        String   @id // "2026-12"
+  costMicros   Int      @default(0)
+  requests     Int      @default(0)
+  inputTokens  Int      @default(0)
+  outputTokens Int      @default(0)
+  updatedAt    DateTime @updatedAt
 }

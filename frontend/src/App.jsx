@@ -1,40 +1,41 @@
-import './App.css'
+// All the pages of Ora and their addresses.
+import { Navigate, Route, Routes } from 'react-router-dom'
+import Landing from './pages/Landing.jsx'
+import { Login, Register } from './pages/Auth.jsx'
+import DashboardLayout from './pages/dashboard/DashboardLayout.jsx'
+import Calendar from './pages/dashboard/Calendar.jsx'
+import Services from './pages/dashboard/Services.jsx'
+import Team from './pages/dashboard/Team.jsx'
+import Hours from './pages/dashboard/Hours.jsx'
+import PageDesign from './pages/dashboard/PageDesign.jsx'
+import Rules from './pages/dashboard/Rules.jsx'
+import Chatbot from './pages/dashboard/Chatbot.jsx'
+import Clients from './pages/dashboard/Clients.jsx'
+import SalonPage from './pages/SalonPage.jsx'
+import ManageBooking from './pages/ManageBooking.jsx'
 
-// Ora landing page. Weekend 2 has this one screen only, no features yet.
-// Brand rules: docs/brand-book.md
 function App() {
   return (
-    <main className="landing">
-      <img
-        className="landing__logo"
-        src="/logo-light.svg"
-        alt="Ora"
-        width="330"
-        height="200"
-      />
-
-      <h1 className="landing__tagline">Your salon, booked.</h1>
-
-      <ul className="landing__translations">
-        <li lang="sq">Sallonin tënd, i rezervuar.</li>
-        <li lang="mk">Твојот салон, закажан.</li>
-      </ul>
-
-      <p className="landing__pitch">
-        Ora gives every beauty salon its own branded online booking page, so
-        clients book in 30 seconds and get a WhatsApp reminder, without the
-        owner answering DMs all day.
-      </p>
-
-      {/* Placeholder only: the "Get Ora for your salon" form comes in a later weekend. */}
-      <span className="landing__button" aria-disabled="true">
-        Coming soon to your salon
-      </span>
-
-      <footer className="landing__footer">
-        For hair, nails, lashes and barbers in Kosovo and North Macedonia.
-      </footer>
-    </main>
+    <Routes>
+      <Route path="/" element={<Landing />} />
+      <Route path="/register" element={<Register />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/dashboard" element={<DashboardLayout />}>
+        <Route index element={<Calendar />} />
+        <Route path="services" element={<Services />} />
+        <Route path="team" element={<Team />} />
+        <Route path="hours" element={<Hours />} />
+        <Route path="page" element={<PageDesign />} />
+        <Route path="rules" element={<Rules />} />
+        <Route path="chat" element={<Chatbot />} />
+        <Route path="clients" element={<Clients />} />
+      </Route>
+      {/* The client's "manage my booking" link from the confirmation */}
+      <Route path="/b/:token" element={<ManageBooking />} />
+      {/* Each salon's booking page: ora-booking.com/studio-nails */}
+      <Route path="/:slug" element={<SalonPage />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   )
 }
 

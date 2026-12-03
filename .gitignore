@@ -30,3 +30,6 @@ logs/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Uploaded logos and cover photos
+backend/uploads/

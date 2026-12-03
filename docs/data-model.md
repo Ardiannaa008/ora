@@ -1,16 +1,19 @@
-# Ora: Data model (Weekend 2)
+# Ora: Data model
 
 The tables come from the roles, flows and 13 business rules in [`rules-and-flows.md`](rules-and-flows.md).
-The source of truth is [`backend/prisma/schema.prisma`](../backend/prisma/schema.prisma), and the tables are created by the first migration, `backend/prisma/migrations/*_init/migration.sql`.
+The source of truth is [`backend/prisma/schema.prisma`](../backend/prisma/schema.prisma), and the tables are created by the migrations in `backend/prisma/migrations/`:
+
+1. `*_init`: the 9 tables from Weekend 2.
+2. `*_owner_accounts_branding_faq`: owner login (`User.passwordHash`, email optional for staff), page settings on `Salon` (`description`, `instagram`, `timezone`, `published`, `chatbotEnabled`) and the `Faq` table.
 
 ![Ora data model](data-model.png)
 
-## The 9 tables in plain words
+## The 10 tables in plain words
 
 | Table | What one row is | Business rules it supports |
 |---|---|---|
-| **Salon** | One salon (one location in v1), with its branding, **booking rules** and **subscription** | 1, 3, 4, 5, 6 (rule settings), 11 (paused when unpaid), 12 (deleted after leaving) |
-| **User** | Someone who logs in: **owner**, **staff** or the platform **admin** (admin has no salon) | Roles table, rule 7 |
+| **Salon** | One salon (one location in v1), with its branding, page settings (published, chat box on/off), **booking rules** and **subscription** | 1, 3, 4, 5, 6 (rule settings), 11 (paused when unpaid), 12 (deleted after leaving) |
+| **User** | **Owner** (logs in with email + password), **staff** (no login yet) or the platform **admin** (no salon) | Roles table, rule 7 |
 | **Service** | Something the salon sells, e.g. "Gel nails, €15, 60 min" | Flow 1 step 4, rule 10 |
 | **StaffService** | "This staff member does this service" (many-to-many) | Flow 1 step 5, Flow 2 step 3 |
 | **OpeningHours** | When the salon is open on one weekday | Flow 1 step 3 |
@@ -18,6 +21,7 @@ The source of truth is [`backend/prisma/schema.prisma`](../backend/prisma/schema
 | **TimeBlock** | A break, day off or holiday for one staff member | Staff role ("block their own time") |
 | **Client** | A person who books at **one** salon, identified by phone | 5 (no-show count, blocked), 8 (one phone = one client per salon), 13 (marketing consent) |
 | **Booking** | One appointment: client + service + staff + time | 2, 4, 6, 9, Flows 2 and 3 |
+| **Faq** | A question and answer the owner writes, shown on the page and used by the chat box | Interview 1: "100 questions" |
 
 ## Design decisions (and why)
 
@@ -55,6 +59,7 @@ erDiagram
     User ||--o{ Booking : "is booked (staff)"
     User |o--o{ Booking : "created (walk-in/phone)"
     Client ||--o{ Booking : makes
+    Salon ||--o{ Faq : answers
     Service ||--o{ Booking : "booked as"
 
     Salon {
@@ -62,6 +67,10 @@ erDiagram
         string slug UK "ora-booking.com/slug"
         string name
         string phone
+        string timezone "Europe/Skopje"
+        string description
+        bool published
+        bool chatbotEnabled
         string logoUrl
         string primaryColor
         int cancelWindowHours "24 (2-48)"
@@ -79,7 +88,8 @@ erDiagram
         string id PK
         string salonId FK "null for admin"
         string name
-        string email UK
+        string email UK "null for staff without login"
+        string passwordHash
         string role "owner | staff | admin"
         bool active
     }
@@ -143,6 +153,13 @@ erDiagram
         datetime reminder24hSentAt
         datetime reminder2hSentAt
     }
+    Faq {
+        string id PK
+        string salonId FK
+        string question
+        string answer
+        int sortOrder
+    }
 ```
 
 ## DBML (paste into [dbdiagram.io](https://dbdiagram.io/d))
@@ -156,10 +173,15 @@ Table Salon {
   city varchar
   phone varchar [not null]
   email varchar
+  timezone varchar [default: 'Europe/Skopje']
   logoUrl varchar
   coverPhotoUrl varchar
   primaryColor varchar
   accentColor varchar
+  description varchar
+  instagram varchar
+  published boolean [default: false]
+  chatbotEnabled boolean [default: true]
   cancelWindowHours int [default: 24, note: 'rule 1, 2-48']
   bufferMinutes int [default: 10, note: 'rule 4, 0-30']
   maxDaysAhead int [default: 60]
@@ -179,7 +201,8 @@ Table User {
   id varchar [pk]
   salonId varchar [ref: > Salon.id, note: 'null for platform admin']
   name varchar [not null]
-  email varchar [unique, not null]
+  email varchar [unique, note: 'required for owner/admin login']
+  passwordHash varchar
   phone varchar
   role varchar [not null, note: 'owner | staff | admin']
   active boolean [default: true]
@@ -271,4 +294,18 @@ Table Booking {
     clientId
   }
 }
+
+Table Faq {
+  id varchar [pk]
+  salonId varchar [ref: > Salon.id, not null]
+  question varchar [not null]
+  answer varchar [not null]
+  sortOrder int [default: 0]
+  createdAt datetime
+  updatedAt datetime
+}
 ```
+
+## AiSpend (added for AI cost protection)
+
+One row per month (`month` = "2026-12") with the AI chat box's estimated cost for all salons together (`costMicros`, millionths of a dollar), the number of AI answers and the tokens used. It is not linked to other tables: it's Ora's own bookkeeping, used to stop AI before the monthly budget is passed. Created by the migration `*_ai_spend`.

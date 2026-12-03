@@ -19,3 +19,12 @@
 |---|---|
 | Landing page (Vite) | http://localhost:5173 |
 | Back end (Express) | http://localhost:3001, health check at `/health` |
+
+## Added for the product (after Weekend 2)
+
+| Part | Choice | Why (one sentence) |
+|---|---|---|
+| **Pages** | **React Router** | One React app with many pages (landing, register, dashboard, each salon's page) and real links. |
+| **Owner login** | **bcryptjs + jsonwebtoken** in an httpOnly cookie | Passwords are stored only as hashes, and page scripts can't read the login cookie. |
+| **Logo/photo uploads** | **multer** | Saves uploaded images to `backend/uploads/` (gitignored), max 3 MB. |
+| **AI chat box (optional)** | **Anthropic SDK** (`@anthropic-ai/sdk`), default model Claude Opus 5.5 | Free keyword answers by default; Claude answers from the salon's own data only when Ora's API key is set. |

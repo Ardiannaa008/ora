@@ -1,0 +1,219 @@
+/* Salon booking page. Colours come from the salon's settings via --salon-* variables. */
+.salon {
+  min-height: 100vh;
+  padding-bottom: 5rem;
+}
+.salon__preview {
+  background: #fff3c4;
+  text-align: center;
+  padding: 0.5rem 1rem;
+  font-size: 0.9rem;
+}
+.salon__hero {
+  background-color: var(--salon-primary);
+  background-size: cover;
+  background-position: center;
+  color: var(--salon-on-primary);
+  padding: 1rem 1rem 3.5rem;
+  text-align: center;
+}
+.salon__hero[style*='url('] {
+  color: #fff;
+}
+.salon__hero-inner {
+  max-width: 40rem;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+.salon__hero h1 {
+  font-size: clamp(2rem, 7vw, 3.25rem);
+  margin: 0;
+}
+.salon__logo {
+  width: 5.5rem;
+  height: 5.5rem;
+  object-fit: contain;
+  border-radius: 1.25rem;
+  background: #fff;
+  padding: 0.35rem;
+  margin-top: 0.5rem;
+}
+.salon__desc {
+  margin: 0;
+  max-width: 32rem;
+  opacity: 0.92;
+}
+.salon__contact {
+  margin: 0;
+  opacity: 0.9;
+}
+.salon-btn {
+  background: var(--salon-accent);
+  color: var(--salon-on-accent);
+}
+.salon-btn--ghost {
+  background: transparent;
+  border-color: currentColor;
+  color: inherit;
+}
+
+.lang-switch {
+  align-self: flex-end;
+  display: flex;
+  gap: 0.25rem;
+  background: rgb(0 0 0 / 0.15);
+  border-radius: 999px;
+  padding: 0.2rem;
+}
+.lang-switch button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: 500 0.8rem var(--font-body);
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.lang-switch button[aria-pressed='true'] {
+  background: rgb(255 255 255 / 0.9);
+  color: #2a1438;
+}
+
+.salon__main {
+  max-width: 44rem;
+  margin: -2.25rem auto 0;
+  padding: 0 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.salon__card h2 {
+  font-size: 1.35rem;
+}
+.salon__grid {
+  display: grid;
+  gap: 1rem;
+}
+@media (min-width: 700px) {
+  .salon__grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.service-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.service-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  text-align: left;
+  padding: 0.9rem 1rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.8rem;
+  background: #fff;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.service-item:hover {
+  border-color: var(--salon-primary);
+}
+.service-item__desc {
+  display: block;
+}
+.service-item__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.date-strip {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+}
+.date-strip__day {
+  flex: 0 0 3.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.45rem 0;
+  border-radius: 0.7rem;
+  border: 1.5px solid var(--line-strong);
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.date-strip__day strong {
+  font-size: 1.1rem;
+}
+.date-strip__day:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.date-strip__day[aria-pressed='true'],
+.salon .slot[aria-pressed='true'] {
+  background: var(--salon-primary);
+  border-color: var(--salon-primary);
+  color: var(--salon-on-primary);
+}
+
+.price-list,
+.hours-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.price-list button,
+.hours-list li {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 0;
+  border: 0;
+  border-bottom: 1px dashed var(--line-strong);
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+.price-list button {
+  cursor: pointer;
+}
+
+.faq {
+  border-bottom: 1px solid var(--line);
+  padding: 0.6rem 0;
+}
+.faq summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+.faq p {
+  margin: 0.4rem 0 0;
+}
+
+.booking-done h2 {
+  color: #1f7a45;
+}
+
+.salon__footer {
+  text-align: center;
+  opacity: 0.7;
+  padding: 1rem 0;
+}
+.salon__footer a {
+  text-decoration: none;
+}
