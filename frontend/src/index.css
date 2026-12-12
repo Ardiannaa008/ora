@@ -1,10 +1,26 @@
-/* Ora brand tokens (docs/brand-book.md). Use these variables instead of raw hex values. */
+/* Ora brand tokens (docs/brand-book.md). Use these variables instead of raw hex values.
+   Plum = text, logo, dark backgrounds · Coral = buttons and highlights (always with Plum text) · Cream = page background */
 :root {
   --plum: #3d1e4f;
+  --plum-deep: #2a1438; /* headings and dark panels */
+  --plum-soft: #f3ecf6; /* tinted backgrounds */
   --coral: #ff6b5b;
+  --coral-hover: #ff5a48;
+  --coral-soft: #ffe8e4;
   --cream: #fff7f0;
-  --line: #ecdfe9; /* soft plum-tinted borders */
-  --line-strong: #cdb8cf;
+  --cream-deep: #f7ebe0;
+  --surface: #ffffff;
+
+  --muted: rgb(61 30 79 / 0.64);
+  --line: rgb(61 30 79 / 0.09); /* soft plum-tinted borders */
+  --line-strong: rgb(61 30 79 / 0.2);
+
+  --shadow-sm: 0 1px 2px rgb(42 20 56 / 0.05);
+  --shadow: 0 1px 2px rgb(42 20 56 / 0.04), 0 10px 30px -12px rgb(42 20 56 / 0.14);
+  --shadow-lg: 0 2px 6px rgb(42 20 56 / 0.05), 0 30px 60px -20px rgb(42 20 56 / 0.28);
+
+  --radius: 18px;
+  --radius-sm: 12px;
 
   --font-heading: 'Fraunces', Georgia, serif;
   --font-body: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -13,8 +29,10 @@
   background-color: var(--cream);
   font-family: var(--font-body);
   font-weight: 400;
-  line-height: 1.5;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 *,
@@ -32,4 +50,8 @@ body {
 img {
   max-width: 100%;
   height: auto;
+}
+
+::selection {
+  background: var(--coral-soft);
 }

@@ -36,6 +36,7 @@ router.get('/salons/:slug', async (req, res) => {
       name: salon.name,
       slug: salon.slug,
       description: salon.description,
+      categories: salon.categories,
       address: salon.address,
       city: salon.city,
       phone: salon.phone,

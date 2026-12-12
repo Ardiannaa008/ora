@@ -21,6 +21,8 @@ Ora is a booking system for beauty salons in North Macedonia and Kosovo: each sa
 - **Every `/api` endpoint is closed by default** (middleware in `src/app.js`); only sign up/in/out, `/auth/me` and `/api/public/*` are open. Every router declares its role with `requireRole(...)`.
 - Every owner query must be limited to `req.salon.id`; every staff query to `req.user.id`. Someone else's id answers 404.
 - Brand (Ora's own pages and the dashboard): Plum `#3D1E4F` text, Coral `#FF6B5B` buttons **with Plum text (never white)**, Cream `#FFF7F0` background. Fraunces SemiBold for headings, DM Sans for body. Use the CSS variables in `frontend/src/index.css`. Salon booking pages use the salon's own colours (`--salon-*` variables, readable text colour chosen by `textOn()`).
+- Salon types: a salon picks one or more at sign-up (`Salon.categories`, e.g. `"hair,nails"`). Ids must match `backend/src/lib/categories.js` and `frontend/src/categories.js`. Never hard-code nail examples: use the salon's own types.
+- Design system: tokens in `frontend/src/index.css` (plum-deep, soft shadows, radius), building blocks in `ui.css` (`.card`, `.btn`, `.btn--dark`, `.chip`, `.eyebrow`, `.suggest`). Use `textOn()` for text on salon colours (it picks the higher-contrast option, so coral gets plum text).
 - Client-facing pages are in Albanian, Macedonian and English (`frontend/src/i18n.jsx`). The dashboard is English for now.
 - Explain important decisions in plain words (Ardiana is learning).
 - On Windows, VS Code can save an old open copy of a file over newer changes. Ask Ardiana to close files you're about to edit.
@@ -45,6 +47,7 @@ ora/
 │  ├─ App.jsx                    all routes
 │  ├─ api.js                     fetch helper, dates, euro(), textOn()
 │  ├─ i18n.jsx                   sq / mk / en texts for client pages
+│  ├─ categories.js              salon types (hair, barber, nails, ...) + suggested services per type
 │  ├─ pages/Landing.jsx          Ora's landing page
 │  ├─ pages/Auth.jsx             register + login
 │  ├─ auth.jsx                   useAuth() + <RequireRole> (front-end page guards)

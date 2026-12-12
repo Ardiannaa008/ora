@@ -38,7 +38,7 @@ The result is saved in the **Booking** table (status `confirmed` → `done` / `n
 
 | Action | Screen | Endpoint |
 |---|---|---|
-| Sign up (a new salon + its owner) | `/register` | `POST /api/auth/register` → 201 and signed in |
+| Sign up (a new salon + its owner, incl. what the salon offers) | `/register` | `POST /api/auth/register` → 201 and signed in |
 | Sign in (owner, staff, admin) | `/login` | `POST /api/auth/login` → each role goes to its home: owner `/dashboard`, staff `/staff`, admin `/admin` |
 | Sign out | button in every signed-in area | `POST /api/auth/logout` |
 | Who am I | (used by the front end) | `GET /api/auth/me` |

@@ -56,7 +56,7 @@ function ManageBooking() {
   const { booking: b, salon } = data
   return (
     <div className="salon" style={salonTheme(salon)}>
-      <header className="salon__hero" style={{ paddingBottom: '3rem' }}>
+      <header className="salon__hero" style={{ paddingBottom: '4.75rem' }}>
         <div className="salon__hero-inner">
           <LangSwitch lang={lang} setLang={setLang} />
           {salon.logoUrl && <img className="salon__logo" src={salon.logoUrl} alt="" />}

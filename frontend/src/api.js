@@ -46,5 +46,10 @@ export function textOn(hex) {
     return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
   })
   const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
-  return luminance > 0.35 ? '#2a1438' : '#ffffff'
+  // WCAG contrast ratio against white and against deep plum; pick the clearer one.
+  // (Ora's coral gets plum text, as the brand book says: white on coral is too weak.)
+  const plumLuminance = 0.0137 // relative luminance of #2a1438
+  const onWhite = 1.05 / (luminance + 0.05)
+  const onPlum = (luminance + 0.05) / (plumLuminance + 0.05)
+  return onPlum >= onWhite ? '#2a1438' : '#ffffff'
 }

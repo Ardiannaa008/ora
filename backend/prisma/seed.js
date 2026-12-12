@@ -35,6 +35,7 @@ async function main() {
     address: 'Rr. Ilirida 1',
     city: 'Tetovo',
     description: 'Demo salon for trying Ora: nails, lashes and hair in the centre of Tetovo.',
+    categories: 'nails,brows_lashes,hair',
     instagram: 'booking.ora',
     primaryColor: '#3D1E4F',
     accentColor: '#FF6B5B',

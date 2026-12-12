@@ -21,6 +21,7 @@ import {
   timeOfDay,
 } from '../lib/http.js'
 import { checkSlug } from '../lib/slug.js'
+import { readCategories } from '../lib/categories.js'
 import { addDays, utcToZoned, zonedToUtc } from '../lib/time.js'
 import {
   bookingInclude,
@@ -72,6 +73,7 @@ router.put('/salon', async (req, res) => {
   if ('email' in b) data.email = email(b.email, 'Salon email')
   if ('address' in b) data.address = text(b.address, 'Address', { max: 160 })
   if ('city' in b) data.city = text(b.city, 'City', { max: 60 })
+  if ('categories' in b) data.categories = readCategories(b.categories, { required: true })
   if ('description' in b) data.description = text(b.description, 'About the salon', { max: 600 })
   if ('instagram' in b) data.instagram = text(b.instagram, 'Instagram', { max: 60 })?.replace(/^@/, '') ?? null
   if ('primaryColor' in b) data.primaryColor = hexColor(b.primaryColor, 'Main colour')

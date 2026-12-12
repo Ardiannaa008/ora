@@ -2,6 +2,41 @@
 import { useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { api, textOn } from '../../api.js'
+import { CATEGORIES } from '../../categories.js'
+
+// What the salon offers (hair, nails, ...): drives service suggestions and shows on the page.
+function SalonType({ salon, onSaved }) {
+  const [selected, setSelected] = useState(salon.categories ? salon.categories.split(',') : [])
+  const [message, setMessage] = useState(null)
+  const toggle = (id) => setSelected((l) => (l.includes(id) ? l.filter((c) => c !== id) : [...l, id]))
+  async function save() {
+    setMessage(null)
+    try {
+      const { salon: updated } = await api('/owner/salon', { method: 'PUT', body: { categories: selected } })
+      onSaved(updated)
+      setMessage({ ok: true, text: 'Saved.' })
+    } catch (err) {
+      setMessage({ ok: false, text: err.message })
+    }
+  }
+  return (
+    <div className="card stack">
+      <div>
+        <h2>What does your salon offer?</h2>
+        <p className="muted small" style={{ margin: 0 }}>Shown on your page, and used for service suggestions.</p>
+      </div>
+      <div className="chips" role="group" aria-label="Salon type">
+        {CATEGORIES.map((c) => (
+          <button key={c.id} type="button" className="chip" aria-pressed={selected.includes(c.id)} onClick={() => toggle(c.id)}>
+            {c.label}
+          </button>
+        ))}
+      </div>
+      {message && <div className={`alert ${message.ok ? 'alert--ok' : ''}`}>{message.text}</div>}
+      <div><button className="btn btn--secondary" onClick={save}>Save salon type</button></div>
+    </div>
+  )
+}
 
 function ImageUpload({ kind, label, url, onDone }) {
   const [error, setError] = useState('')
@@ -109,6 +144,8 @@ function PageDesign() {
           <a className="btn btn--plain" href={`/${salon.slug}`} target="_blank" rel="noreferrer">Preview ↗</a>
         </div>
       </div>
+
+      <SalonType salon={salon} onSaved={setSalon} />
 
       <form className="card stack" onSubmit={(e) => { e.preventDefault(); save() }}>
         <h2 style={{ fontSize: '1.2rem' }}>Details</h2>

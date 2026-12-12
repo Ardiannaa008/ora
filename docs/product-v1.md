@@ -4,10 +4,10 @@ This page describes what works in the app today and where it differs from the We
 
 ## For salon owners
 
-1. **Register** on the Ora site: salon name, your name, email, phone, city, password. A 14-day trial starts (Flow 1, step 9).
+1. **Register** on the Ora site: **what the salon offers** (hair, barber, nails, brows & lashes, makeup, skin, waxing; one or more), salon name, your name, email, phone, city, password. A 14-day trial starts (Flow 1, step 9).
 2. **Dashboard:**
    - **Bookings:** day-by-day calendar; mark done / no-show / cancel; add walk-in or phone bookings.
-   - **Services & prices:** name, price, duration, description.
+   - **Services & prices:** one-click suggestions for the salon's own types (a hair salon sees haircuts and colour, not nails), plus your own services with name, price, duration, description.
    - **Team:** who does which service, working hours, time off and breaks. The owner can also take clients.
    - **Opening hours.**
    - **Your page & design:** link (`/your-salon`), description, address, Instagram, two colours, logo, cover photo, **Publish**.

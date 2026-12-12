@@ -5,6 +5,7 @@ import { prisma } from '../db.js'
 import { badRequest, email, HttpError, phone, text } from '../lib/http.js'
 import { authenticateLocal, checkNewPassword, hashPassword, logIn, logOut, publicUser } from '../lib/auth.js'
 import { uniqueSlug } from '../lib/slug.js'
+import { readCategories } from '../lib/categories.js'
 import { rateLimit } from '../lib/rateLimit.js'
 
 const router = Router()
@@ -21,6 +22,7 @@ router.post('/register', authLimit, async (req, res) => {
   const ownerEmail = email(req.body.email, 'Email', { required: true })
   const salonPhone = phone(req.body.phone, 'Salon phone number')
   const city = text(req.body.city, 'City', { max: 60 })
+  const categories = readCategories(req.body.categories, { required: true })
   const password = checkNewPassword(req.body.password)
 
   if (await prisma.user.findUnique({ where: { email: ownerEmail } })) {
@@ -40,6 +42,7 @@ router.post('/register', authLimit, async (req, res) => {
         slug,
         phone: salonPhone,
         city,
+        categories,
         email: ownerEmail,
         primaryColor: '#3D1E4F',
         accentColor: '#FF6B5B',

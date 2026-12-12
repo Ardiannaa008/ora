@@ -32,6 +32,9 @@ model Salon {
   primaryColor  String? // hex, e.g. "#3D1E4F"
   accentColor   String?
   description   String? // short "about us" text on the booking page
+  // What kind of salon it is (one or more), e.g. "hair,nails". Used for service suggestions
+  // and shown on the booking page. Allowed values: see backend/src/lib/categories.js
+  categories    String  @default("")
   instagram     String? // handle without @
 
   // The booking page is only public after the owner clicks "Publish"

@@ -50,6 +50,7 @@ test("another salon's booking can't be opened or changed by changing the id (404
     email: 'other.owner@example.com',
     phone: '+38970999999',
     password: 'other-pass-123',
+    categories: ['nails'],
   })
   assert.equal(reg.status, 201, JSON.stringify(reg.data))
   const service = await other.post('/api/owner/services', { name: 'Manicure', price: '10', durationMinutes: 30 })

@@ -4,6 +4,7 @@ import { useParams } from 'react-router-dom'
 import { api, euro, WEEK_ORDER } from '../api.js'
 import { LangSwitch, useLang } from '../i18n.jsx'
 import { salonTheme } from '../theme.js'
+import { categoryLabels } from '../categories.js'
 import { BookingFlow } from '../components/BookingFlow.jsx'
 import { ChatWidget } from '../components/ChatWidget.jsx'
 import './SalonPage.css'
@@ -52,7 +53,12 @@ function SalonPage() {
       <header className="salon__hero" style={salon.coverPhotoUrl ? { backgroundImage: `linear-gradient(rgb(0 0 0 / 0.35), rgb(0 0 0 / 0.55)), url(${salon.coverPhotoUrl})` } : undefined}>
         <div className="salon__hero-inner">
           <LangSwitch lang={lang} setLang={setLang} />
-          {salon.logoUrl && <img className="salon__logo" src={salon.logoUrl} alt="" />}
+          {salon.logoUrl ? (
+            <img className="salon__logo" src={salon.logoUrl} alt="" />
+          ) : (
+            <span className="salon__logo salon__logo--letter" aria-hidden="true">{salon.name.charAt(0)}</span>
+          )}
+          {salon.categories && <span className="salon__types">{categoryLabels(salon.categories)}</span>}
           <h1>{salon.name}</h1>
           {salon.description && <p className="salon__desc">{salon.description}</p>}
           <div className="row" style={{ justifyContent: 'center' }}>

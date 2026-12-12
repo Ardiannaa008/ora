@@ -309,3 +309,8 @@ Table Faq {
 ## AiSpend (added for AI cost protection)
 
 One row per month (`month` = "2026-12") with the AI chat box's estimated cost for all salons together (`costMicros`, millionths of a dollar), the number of AI answers and the tokens used. It is not linked to other tables: it's Ora's own bookkeeping, used to stop AI before the monthly budget is passed. Created by the migration `*_ai_spend`.
+
+## Later additions
+
+- `*_sessions`: the **Session** table (sign-in sessions for Passport.js / express-session: `sid`, `data`, `expiresAt`).
+- `*_salon_categories`: **Salon.categories**, what the salon offers, e.g. `"hair,nails"` (allowed: hair, barber, nails, brows_lashes, makeup, skin, waxing). Chosen at sign-up, editable under "Your page & design", used for service suggestions and shown on the booking page.
