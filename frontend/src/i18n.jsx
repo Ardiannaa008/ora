@@ -6,6 +6,7 @@ export const LANGS = { sq: 'Shqip', mk: 'Македонски', en: 'English' }
 
 const T = {
   sq: {
+    loading: 'Duke u ngarkuar…',
     book: 'Rezervo',
     services: 'Shërbimet',
     chooseService: 'Zgjidhni shërbimin',
@@ -52,6 +53,7 @@ const T = {
     short: ['Die', 'Hën', 'Mar', 'Mër', 'Enj', 'Pre', 'Sht'],
   },
   mk: {
+    loading: 'Се вчитува…',
     book: 'Закажи',
     services: 'Услуги',
     chooseService: 'Изберете услуга',
@@ -98,6 +100,7 @@ const T = {
     short: ['Нед', 'Пон', 'Вто', 'Сре', 'Чет', 'Пет', 'Саб'],
   },
   en: {
+    loading: 'Loading…',
     book: 'Book',
     services: 'Services',
     chooseService: 'Choose a service',

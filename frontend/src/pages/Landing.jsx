@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom'
+import { useAuth } from '../auth.jsx'
 import './Landing.css'
 
 // Ora's own landing page (for salon owners). Brand rules: docs/brand-book.md
 function Landing() {
+  const { user } = useAuth()
   return (
     <main className="landing">
       <img className="landing__logo" src="/logo-light.svg" alt="Ora" width="330" height="200" />
@@ -20,12 +22,19 @@ function Landing() {
       </p>
 
       <div className="row" style={{ justifyContent: 'center' }}>
-        <Link className="btn" to="/register">
+        {user && (
+          <Link className="btn" to={user.home}>
+            Go to my page
+          </Link>
+        )}
+        <Link className={user ? "btn btn--secondary" : "btn"} to="/register">
           Create your salon page
         </Link>
-        <Link className="btn btn--secondary" to="/login">
-          Log in
-        </Link>
+        {!user && (
+          <Link className="btn btn--secondary" to="/login">
+            Sign in
+          </Link>
+        )}
       </div>
 
       <p className="landing__footer">

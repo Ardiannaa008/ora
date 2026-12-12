@@ -50,7 +50,7 @@ function ManageBooking() {
   }
 
   if (!data) {
-    return <main className="auth">{error ? <div className="alert">{error}</div> : <span className="muted">…</span>}</main>
+    return <main className="auth">{error ? <div className="alert">{error}</div> : <span className="muted">{t.loading}</span>}</main>
   }
 
   const { booking: b, salon } = data
@@ -90,7 +90,7 @@ function ManageBooking() {
                   <button className="btn btn--secondary btn--small" onClick={() => setDate(addDays(date, 1))}>→</button>
                 </div>
                 {slots === null ? (
-                  <span className="muted">…</span>
+                  <span className="muted">{t.loading}</span>
                 ) : slots.length === 0 ? (
                   <span className="muted">{t.noTimes}</span>
                 ) : (

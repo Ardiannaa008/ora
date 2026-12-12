@@ -25,6 +25,7 @@
 | Part | Choice | Why (one sentence) |
 |---|---|---|
 | **Pages** | **React Router** | One React app with many pages (landing, register, dashboard, each salon's page) and real links. |
-| **Owner login** | **bcryptjs + jsonwebtoken** in an httpOnly cookie | Passwords are stored only as hashes, and page scripts can't read the login cookie. |
+| **Sign-in** | **Passport.js** (passport-local) + **express-session**, passwords hashed with **bcryptjs** | Passport is the standard sign-in library for Express, so we don't write session handling ourselves; sessions live in our own database (`Session` table) and the browser only gets a random id in an httpOnly cookie. |
+| **Tests** | Node's built-in test runner (`node --test`) | No extra test library needed; each test file starts the app on its own temporary database. |
 | **Logo/photo uploads** | **multer** | Saves uploaded images to `backend/uploads/` (gitignored), max 3 MB. |
 | **AI chat box (optional)** | **Anthropic SDK** (`@anthropic-ai/sdk`), default model Claude Opus 5.5 | Free keyword answers by default; Claude answers from the salon's own data only when Ora's API key is set. |

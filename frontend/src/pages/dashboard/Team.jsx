@@ -13,6 +13,8 @@ function MemberCard({ member, services, onSaved, onRemoved }) {
   const [phone, setPhone] = useState(member.phone ?? '')
   const [serviceIds, setServiceIds] = useState(member.serviceIds)
   const [week, setWeek] = useState(toWeek(member.workingHours))
+  const [loginEmail, setLoginEmail] = useState(member.role === 'owner' ? '' : member.email ?? '')
+  const [loginPassword, setLoginPassword] = useState('')
   const [message, setMessage] = useState(null)
 
   const toggle = (id) => setServiceIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]))
@@ -20,10 +22,22 @@ function MemberCard({ member, services, onSaved, onRemoved }) {
   async function save() {
     setMessage(null)
     try {
-      const body = { name, phone, serviceIds, workingHours: fromWeek(week) }
+      const body = { name, phone, serviceIds, workingHours: fromWeek(week), email: loginEmail, password: loginPassword }
       if (isNew) await api('/owner/staff', { method: 'POST', body })
       else await api(`/owner/staff/${member.id}`, { method: 'PUT', body })
       setMessage({ ok: true, text: 'Saved.' })
+      setLoginPassword('')
+      onSaved()
+    } catch (err) {
+      setMessage({ ok: false, text: err.message })
+    }
+  }
+
+  async function removeLogin() {
+    if (!confirm(`Take away ${member.name}'s login? They will be signed out.`)) return
+    try {
+      await api(`/owner/staff/${member.id}`, { method: 'PUT', body: { name, phone, serviceIds, workingHours: fromWeek(week), removeLogin: true } })
+      setLoginEmail('')
       onSaved()
     } catch (err) {
       setMessage({ ok: false, text: err.message })
@@ -68,6 +82,30 @@ function MemberCard({ member, services, onSaved, onRemoved }) {
         <strong>Working hours</strong>
         <WeekEditor value={week} onChange={setWeek} closedLabel="Not working" />
       </div>
+      {member.role !== 'owner' && (
+        <div className="stack" style={{ gap: '0.4rem' }}>
+          <strong>
+            Login for this person {member.canLogIn ? <span className="pill pill--done">can sign in</span> : <span className="pill">no login</span>}
+          </strong>
+          <small className="muted">
+            Optional. With a login they see and manage only their own bookings (not prices, clients or settings).
+          </small>
+          <div className="row">
+            <label className="field grow">
+              Email
+              <input type="email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} autoComplete="off" />
+            </label>
+            <label className="field grow">
+              {member.canLogIn ? 'New password (leave empty to keep)' : 'Password'}
+              <input type="password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} minLength={8} autoComplete="new-password" />
+              <small>At least 8 characters. Give it to them in person.</small>
+            </label>
+          </div>
+          {member.canLogIn && (
+            <div><button type="button" className="btn btn--plain btn--small" onClick={removeLogin}>Remove login</button></div>
+          )}
+        </div>
+      )}
       {message && <div className={`alert ${message.ok ? 'alert--ok' : ''}`}>{message.text}</div>}
       <div className="row">
         <button className="btn" onClick={save}>{isNew ? 'Add to team' : 'Save'}</button>

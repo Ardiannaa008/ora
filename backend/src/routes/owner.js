@@ -5,7 +5,7 @@ import multer from 'multer'
 import { mkdirSync } from 'node:fs'
 import { extname } from 'node:path'
 import { prisma } from '../db.js'
-import { requireOwner } from '../lib/auth.js'
+import { checkNewPassword, hashPassword, requireRole } from '../lib/auth.js'
 import {
   HttpError,
   badRequest,
@@ -22,14 +22,24 @@ import {
 } from '../lib/http.js'
 import { checkSlug } from '../lib/slug.js'
 import { addDays, utcToZoned, zonedToUtc } from '../lib/time.js'
-import { createBooking, freeSlots, rescheduleBooking } from '../lib/booking.js'
+import {
+  bookingInclude,
+  bookingJson,
+  createBooking,
+  freeSlots,
+  rescheduleBooking,
+  setBookingStatus,
+  timeBlockJson,
+} from '../lib/booking.js'
 import { UPLOADS_DIR } from '../paths.js'
 import { AI_MODELS, aiEnabled, resetAiClient, testAiConnection } from '../lib/chatbot.js'
 import { setEnvValue } from '../lib/envFile.js'
 import { aiLimits, monthSpend } from '../lib/aiBudget.js'
 
 const router = Router()
-router.use(requireOwner)
+// Only the salon owner (rule 7). requireRole also sets req.salon, and every query below
+// is limited to req.salon.id, so an owner can never see or change another salon's data.
+router.use(requireRole('owner'))
 
 // ---------- Salon: profile, branding, rules ----------
 
@@ -205,6 +215,8 @@ const staffJson = (u) => ({
   name: u.name,
   phone: u.phone,
   role: u.role,
+  email: u.email,
+  canLogIn: Boolean(u.passwordHash),
   serviceIds: u.services.map((s) => s.serviceId),
   workingHours: u.workingHours.map((w) => ({ weekday: w.weekday, startsAt: w.startsAt, endsAt: w.endsAt })),
 })
@@ -230,13 +242,33 @@ async function saveStaffDetails(req, userId) {
   ])
 }
 
+// Optional staff login: the owner gives a team member an email + password (Staff role:
+// "see and manage their own calendar"). Leave both empty for staff who don't log in.
+// Sending removeLogin: true takes the login away again.
+async function loginFields(req, existing = null) {
+  if (req.body.removeLogin) return { email: null, passwordHash: null }
+  const loginEmail = email(req.body.email, 'Login email')
+  const password = req.body.password ? checkNewPassword(req.body.password) : null
+  if (!loginEmail) {
+    if (password) throw badRequest('Add a login email for this password.')
+    return {} // no change
+  }
+  const taken = await prisma.user.findFirst({ where: { email: loginEmail, ...(existing ? { id: { not: existing.id } } : {}) } })
+  if (taken) throw new HttpError(409, 'Another account already uses this email.')
+  if (!password && !existing?.passwordHash) throw badRequest('Choose a password (at least 8 characters) so they can log in.')
+  return { email: loginEmail, ...(password ? { passwordHash: await hashPassword(password) } : {}) }
+}
+
 router.post('/staff', async (req, res) => {
+  const name = text(req.body.name, 'Name', { required: true, max: 80 })
+  const login = await loginFields(req)
   const user = await prisma.user.create({
     data: {
       salonId: req.salon.id,
       role: 'staff',
-      name: text(req.body.name, 'Name', { required: true, max: 80 }),
+      name,
       phone: phone(req.body.phone, 'Phone', { required: false }),
+      ...login,
     },
   })
   await saveStaffDetails(req, user.id)
@@ -251,12 +283,15 @@ async function ownStaff(req, id) {
 }
 
 router.put('/staff/:id', async (req, res) => {
-  await ownStaff(req, req.params.id)
+  const existing = await ownStaff(req, req.params.id)
+  // The owner's own email/password are not changed here (they sign in with them).
+  const login = existing.role === 'owner' ? {} : await loginFields(req, existing)
   await prisma.user.update({
     where: { id: req.params.id },
     data: {
       name: text(req.body.name, 'Name', { required: true, max: 80 }),
       phone: phone(req.body.phone, 'Phone', { required: false }),
+      ...login,
     },
   })
   await saveStaffDetails(req, req.params.id)
@@ -283,17 +318,7 @@ router.get('/time-blocks', async (req, res) => {
     include: { user: { select: { name: true } } },
     orderBy: { startsAt: 'asc' },
   })
-  const tz = req.salon.timezone
-  res.json({
-    timeBlocks: blocks.map((b) => ({
-      id: b.id,
-      userId: b.userId,
-      staffName: b.user.name,
-      reason: b.reason,
-      start: utcToZoned(b.startsAt, tz),
-      end: utcToZoned(b.endsAt, tz),
-    })),
-  })
+  res.json({ timeBlocks: blocks.map((b) => timeBlockJson(b, req.salon.timezone)) })
 })
 
 router.post('/time-blocks', async (req, res) => {
@@ -316,21 +341,6 @@ router.delete('/time-blocks/:id', async (req, res) => {
 })
 
 // ---------- Bookings (the calendar) ----------
-
-const bookingJson = (b, tz) => ({
-  id: b.id,
-  status: b.status,
-  source: b.source,
-  start: utcToZoned(b.startsAt, tz),
-  end: utcToZoned(new Date(b.startsAt.getTime() + b.durationMinutes * 60000), tz),
-  durationMinutes: b.durationMinutes,
-  priceCents: b.priceCents,
-  service: { id: b.service.id, name: b.service.name },
-  staff: { id: b.staff.id, name: b.staff.name },
-  client: { id: b.client.id, name: b.client.name, phone: b.client.phone, noShowCount: b.client.noShowCount },
-})
-
-const bookingInclude = { service: true, staff: { select: { id: true, name: true } }, client: true }
 
 // GET /bookings?from=2026-12-01&days=7 (dates in salon time)
 router.get('/bookings', async (req, res) => {
@@ -386,26 +396,7 @@ async function ownBooking(req, id) {
 // Mark done / no-show / cancelled. Rule 5: count no-shows and block online booking at the limit.
 router.patch('/bookings/:id', async (req, res) => {
   const booking = await ownBooking(req, req.params.id)
-  const status = String(req.body.status)
-  if (!['confirmed', 'done', 'no_show', 'cancelled'].includes(status)) throw badRequest('Unknown status.')
-  if (status === booking.status) return res.json({ booking: bookingJson(booking, req.salon.timezone) })
-
-  await prisma.$transaction(async (tx) => {
-    await tx.booking.update({
-      where: { id: booking.id },
-      data: { status, cancelledAt: status === 'cancelled' ? new Date() : null },
-    })
-    const change = (status === 'no_show' ? 1 : 0) - (booking.status === 'no_show' ? 1 : 0)
-    if (change) {
-      const client = await tx.client.update({
-        where: { id: booking.clientId },
-        data: { noShowCount: { increment: change } },
-      })
-      if (change > 0 && client.noShowCount >= req.salon.noShowLimit) {
-        await tx.client.update({ where: { id: client.id }, data: { blockedOnline: true } })
-      }
-    }
-  })
+  await setBookingStatus(req.salon, booking, String(req.body.status))
   res.json({ booking: bookingJson(await ownBooking(req, booking.id), req.salon.timezone) })
 })
 

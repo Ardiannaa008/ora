@@ -72,6 +72,8 @@ export function BookingFlow({ data, t, initialServiceId, onDone }) {
         body: { serviceId, staffId, date, time, ...details },
       })
       setResult(r)
+      // Show the confirmation (it can be below the screen on a phone).
+      setTimeout(() => document.getElementById('book')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
       onDone?.()
     } catch (err) {
       setError(err.message)
@@ -152,7 +154,7 @@ export function BookingFlow({ data, t, initialServiceId, onDone }) {
       <div className="stack" style={{ gap: '0.4rem' }}>
         <strong>{t.chooseTime}</strong>
         {slots === null ? (
-          <span className="muted">…</span>
+          <span className="muted">{t.loading}</span>
         ) : slots.length === 0 ? (
           <span className="muted">{t.noTimes}</span>
         ) : (

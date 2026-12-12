@@ -1,35 +1,30 @@
-// Register a salon (creates the salon + its owner account), log in, log out, "who am I".
+// Sign up (a new salon + its owner account), sign in, sign out, "who am I".
+// Sign-in itself is done by Passport.js (see lib/auth.js).
 import { Router } from 'express'
 import { prisma } from '../db.js'
 import { badRequest, email, HttpError, phone, text } from '../lib/http.js'
-import {
-  checkPassword,
-  clearSessionCookie,
-  currentUser,
-  hashPassword,
-  publicUser,
-  setSessionCookie,
-} from '../lib/auth.js'
+import { authenticateLocal, checkNewPassword, hashPassword, logIn, logOut, publicUser } from '../lib/auth.js'
 import { uniqueSlug } from '../lib/slug.js'
 import { rateLimit } from '../lib/rateLimit.js'
 
 const router = Router()
-const TRIAL_DAYS = 14 // Flow 1, step 9
+const TRIAL_DAYS = 14 // Flow 1 (onboarding), step 9
 
 // Slow down people who try many passwords.
 const authLimit = rateLimit({ max: 10, windowMs: 15 * 60 * 1000, message: 'Too many attempts. Try again in 15 minutes.' })
 
+// Sign up: anyone can create a salon; they become its owner. (Admins exist only via seed data,
+// and staff accounts are created by their salon's owner.)
 router.post('/register', authLimit, async (req, res) => {
   const salonName = text(req.body.salonName, 'Salon name', { required: true, max: 80 })
   const ownerName = text(req.body.ownerName, 'Your name', { required: true, max: 80 })
   const ownerEmail = email(req.body.email, 'Email', { required: true })
   const salonPhone = phone(req.body.phone, 'Salon phone number')
   const city = text(req.body.city, 'City', { max: 60 })
-  const password = typeof req.body.password === 'string' ? req.body.password : ''
-  if (password.length < 8) throw badRequest('Password must be at least 8 characters.')
+  const password = checkNewPassword(req.body.password)
 
   if (await prisma.user.findUnique({ where: { email: ownerEmail } })) {
-    throw badRequest('An account with this email already exists. Please log in.')
+    throw new HttpError(409, 'An account with this email already exists. Please sign in.')
   }
 
   const slug = await uniqueSlug(salonName)
@@ -66,31 +61,28 @@ router.post('/register', authLimit, async (req, res) => {
     })
   })
 
-  setSessionCookie(res, user)
-  res.status(201).json({ user: publicUser(user), salon: { id: user.salon.id, slug: user.salon.slug, name: user.salon.name } })
+  await logIn(req, user)
+  res.status(201).json({ user: publicUser(user) })
 })
 
 router.post('/login', authLimit, async (req, res) => {
-  const loginEmail = email(req.body.email, 'Email', { required: true })
-  const password = typeof req.body.password === 'string' ? req.body.password : ''
-  const user = await prisma.user.findUnique({ where: { email: loginEmail }, include: { salon: true } })
-  // Same message for "no such email" and "wrong password", so nobody can find out who has an account.
-  if (!user?.passwordHash || !user.active || !(await checkPassword(password, user.passwordHash))) {
-    throw new HttpError(401, 'Wrong email or password.')
-  }
-  setSessionCookie(res, user)
-  res.json({ user: publicUser(user), salon: user.salon && { id: user.salon.id, slug: user.salon.slug, name: user.salon.name } })
+  email(req.body.email, 'Email', { required: true }) // clear message for an empty or broken email
+  if (!req.body.password) throw badRequest('Password is required.')
+  const { user, info } = await authenticateLocal(req, res)
+  if (!user) throw new HttpError(401, info?.message || 'Wrong email or password.')
+  await logIn(req, user) // Passport starts a fresh session (new session id) on every sign-in
+  res.json({ user: publicUser(user) })
 })
 
-router.post('/logout', (req, res) => {
-  clearSessionCookie(res)
+router.post('/logout', async (req, res) => {
+  if (req.user) await logOut(req)
+  req.session?.destroy(() => {})
+  res.clearCookie('ora_session')
   res.json({ ok: true })
 })
 
-router.get('/me', async (req, res) => {
-  const user = await currentUser(req)
-  if (!user) return res.json({ user: null })
-  res.json({ user: publicUser(user), salon: user.salon && { id: user.salon.id, slug: user.salon.slug, name: user.salon.name } })
+router.get('/me', (req, res) => {
+  res.json({ user: req.user ? publicUser(req.user) : null })
 })
 
 export default router

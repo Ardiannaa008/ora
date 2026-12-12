@@ -248,3 +248,13 @@ model AiSpend {
   outputTokens Int      @default(0)
   updatedAt    DateTime @updatedAt
 }
+
+// Login sessions (one row per signed-in browser), used by express-session + Passport.js.
+// "data" holds only the user's id; the session id is a long random value in an httpOnly cookie.
+model Session {
+  sid       String   @id
+  data      String
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}

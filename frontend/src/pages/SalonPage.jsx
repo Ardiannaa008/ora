@@ -35,7 +35,7 @@ function SalonPage() {
       </main>
     )
   }
-  if (!data) return <main className="auth muted">…</main>
+  if (!data) return <main className="auth muted">{t.loading}</main>
 
   const { salon, services, openingHours, faqs } = data
   const hoursByDay = Object.fromEntries(openingHours.map((h) => [h.weekday, h]))

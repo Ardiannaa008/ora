@@ -8,7 +8,7 @@
 import { randomBytes } from 'node:crypto'
 import { prisma } from '../db.js'
 import { badRequest, HttpError, hhmmOf, minutesOf } from './http.js'
-import { addDays, todayIn, weekdayOf, zonedToUtc } from './time.js'
+import { addDays, todayIn, utcToZoned, weekdayOf, zonedToUtc } from './time.js'
 
 const SLOT_STEP_MINUTES = 15
 const ACTIVE_STATUSES = ['confirmed', 'done'] // cancelled and no-show bookings free their slot
@@ -101,11 +101,30 @@ async function findOrCreateClient(tx, salonId, { name, phone, email, marketingCo
  * so two people clicking the same slot at the same time can't both get it (rule 2).
  * source: "online" (client on the booking page) or "walk_in" / "phone" (added by the owner).
  */
+// Clear messages for rule 3 before looking for a free slot (otherwise the client would only hear
+// "that time is not free"). Online bookings: at most maxDaysAhead days and at least minHoursAhead
+// hours ahead. The salon itself (owner/staff) may book sooner, but never in the past.
+function assertBookableTime(salon, dateStr, time, online) {
+  const start = zonedToUtc(dateStr, time, salon.timezone)
+  const now = new Date()
+  if (start < now) throw badRequest('That time is in the past. Please choose a later time.')
+  if (!online) return
+  const lastDay = addDays(todayIn(salon.timezone, now), salon.maxDaysAhead)
+  if (dateStr > lastDay) throw badRequest(`You can book at most ${salon.maxDaysAhead} days ahead.`)
+  if (start < new Date(now.getTime() + salon.minHoursAhead * 3600000)) {
+    const h = salon.minHoursAhead
+    throw badRequest(`Please book at least ${h} hour${h === 1 ? '' : 's'} ahead, or call the salon.`)
+  }
+}
+
+const NOT_FREE = 'Sorry, that time was just taken or is not available. Please choose another one.'
+
 export async function createBooking({ salon, service, dateStr, time, staffId, client, source, createdByUserId = null }) {
   const isOnline = source === 'online'
+  assertBookableTime(salon, dateStr, time, isOnline)
   const slots = await freeSlots(salon, service, dateStr, staffId, { ignoreLimits: !isOnline })
   const slot = slots.find((s) => s.time === time)
-  if (!slot) throw new HttpError(409, 'Sorry, that time was just taken. Please choose another one.')
+  if (!slot) throw new HttpError(409, NOT_FREE)
   const chosenStaffId = staffId ?? slot.staffIds[0] // "anyone available" -> first free person
 
   const startsAt = slot.startsAt
@@ -152,12 +171,13 @@ export async function createBooking({ salon, service, dateStr, time, staffId, cl
 // Moves a booking to a new free time (same service). Used by clients (Flow 3) and the owner.
 export async function rescheduleBooking({ salon, booking, dateStr, time, staffId = null, byOwner = false }) {
   const service = await prisma.service.findUnique({ where: { id: booking.serviceId } })
+  assertBookableTime(salon, dateStr, time, !byOwner)
   const slots = await freeSlots(salon, service, dateStr, staffId, {
     ignoreLimits: byOwner,
     excludeBookingId: booking.id,
   })
   const slot = slots.find((s) => s.time === time)
-  if (!slot) throw new HttpError(409, 'Sorry, that time is not free. Please choose another one.')
+  if (!slot) throw new HttpError(409, NOT_FREE)
   const newStaffId = staffId ?? (slot.staffIds.includes(booking.staffId) ? booking.staffId : slot.staffIds[0])
   const startsAt = slot.startsAt
   const endsAt = new Date(startsAt.getTime() + (booking.durationMinutes + salon.bufferMinutes) * 60000)
@@ -185,3 +205,56 @@ export async function rescheduleBooking({ salon, booking, dateStr, time, staffId
 export function onlineBookingOpen(salon) {
   return salon.published && !salon.deletedAt && !['paused', 'suspended'].includes(salon.subscriptionStatus)
 }
+
+// ---------- Shared by the owner calendar and the staff calendar ----------
+
+export const bookingInclude = { service: true, staff: { select: { id: true, name: true } }, client: true }
+
+export const bookingJson = (b, tz) => ({
+  id: b.id,
+  status: b.status,
+  source: b.source,
+  start: utcToZoned(b.startsAt, tz),
+  end: utcToZoned(new Date(b.startsAt.getTime() + b.durationMinutes * 60000), tz),
+  durationMinutes: b.durationMinutes,
+  priceCents: b.priceCents,
+  service: { id: b.service.id, name: b.service.name },
+  staff: { id: b.staff.id, name: b.staff.name },
+  client: { id: b.client.id, name: b.client.name, phone: b.client.phone, noShowCount: b.client.noShowCount },
+})
+
+export const BOOKING_STATUSES = ['confirmed', 'done', 'no_show', 'cancelled']
+
+/**
+ * Marks a booking done / no-show / cancelled (or back to confirmed).
+ * Rule 5: no-shows are counted per client, and at the salon's limit the client can't book online.
+ */
+export async function setBookingStatus(salon, booking, status) {
+  if (!BOOKING_STATUSES.includes(status)) throw badRequest('Unknown status. Use confirmed, done, no_show or cancelled.')
+  if (status === booking.status) return
+  await prisma.$transaction(async (tx) => {
+    await tx.booking.update({
+      where: { id: booking.id },
+      data: { status, cancelledAt: status === 'cancelled' ? new Date() : null },
+    })
+    const change = (status === 'no_show' ? 1 : 0) - (booking.status === 'no_show' ? 1 : 0)
+    if (change) {
+      const client = await tx.client.update({
+        where: { id: booking.clientId },
+        data: { noShowCount: { increment: change } },
+      })
+      if (change > 0 && client.noShowCount >= salon.noShowLimit) {
+        await tx.client.update({ where: { id: client.id }, data: { blockedOnline: true } })
+      }
+    }
+  })
+}
+
+export const timeBlockJson = (b, tz) => ({
+  id: b.id,
+  userId: b.userId,
+  staffName: b.user?.name,
+  reason: b.reason,
+  start: utcToZoned(b.startsAt, tz),
+  end: utcToZoned(b.endsAt, tz),
+})

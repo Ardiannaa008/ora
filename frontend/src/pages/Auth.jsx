@@ -1,7 +1,8 @@
-// Register a salon and log in.
+// Sign up (a new salon + its owner) and sign in (owner, staff or admin).
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api.js'
+import { useAuth } from '../auth.jsx'
 
 function AuthLayout({ title, children, footer }) {
   return (
@@ -35,6 +36,7 @@ function useForm(initial) {
 
 export function Register() {
   const navigate = useNavigate()
+  const { refresh } = useAuth()
   const [values, bind] = useForm({ salonName: '', ownerName: '', email: '', phone: '', city: '', password: '' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -45,6 +47,7 @@ export function Register() {
     setError('')
     try {
       await api('/auth/register', { method: 'POST', body: values })
+      await refresh()
       navigate('/dashboard/services?welcome=1')
     } catch (err) {
       setError(err.message)
@@ -58,7 +61,7 @@ export function Register() {
       title="Create your salon page"
       footer={
         <>
-          Already have an account? <Link to="/login">Log in</Link>
+          Already have an account? <Link to="/login">Sign in</Link>
         </>
       }
     >
@@ -103,6 +106,8 @@ export function Register() {
 
 export function Login() {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const { refresh } = useAuth()
   const [values, bind] = useForm({ email: '', password: '' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -112,8 +117,11 @@ export function Login() {
     setBusy(true)
     setError('')
     try {
-      await api('/auth/login', { method: 'POST', body: values })
-      navigate('/dashboard')
+      const { user } = await api('/auth/login', { method: 'POST', body: values })
+      await refresh()
+      // Back to the page they wanted (only paths inside Ora), otherwise their role's home.
+      const next = params.get('next')
+      navigate(next && next.startsWith('/') && !next.startsWith('//') ? next : user.home, { replace: true })
     } catch (err) {
       setError(err.message)
     } finally {
@@ -123,13 +131,17 @@ export function Login() {
 
   return (
     <AuthLayout
-      title="Welcome back"
+      title="Sign in"
       footer={
         <>
           New to Ora? <Link to="/register">Create your salon page</Link>
         </>
       }
     >
+      <p className="muted small" style={{ margin: 0 }}>
+        For salon owners and their team. Clients don't need an account: they book on the salon's page.
+      </p>
+      {params.get('next') && <div className="alert alert--info small">Please sign in to open that page.</div>}
       <form className="stack" onSubmit={submit}>
         <label className="field">
           Email
@@ -141,7 +153,7 @@ export function Login() {
         </label>
         {error && <div className="alert">{error}</div>}
         <button className="btn" disabled={busy}>
-          {busy ? 'Logging in…' : 'Log in'}
+          {busy ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
     </AuthLayout>

@@ -15,6 +15,15 @@ This page describes what works in the app today and where it differs from the We
    - **Chat box & FAQ:** turn the chat on/off, write questions and answers, try the chat.
    - **Clients:** list, unblock after no-shows, download as CSV.
 
+## For staff (sign in with the login their owner created)
+
+- **My day:** their own bookings only; mark done / no-show / cancel; add a walk-in or phone booking to their own calendar.
+- **My time off:** block breaks and days off.
+
+## For the platform admin (Ardiana)
+
+- All salons with counts (no client personal data), and pause / unpause a salon that hasn't paid (rule 11).
+
 ## For clients (in Albanian, Macedonian or English)
 
 - The salon's page in its colours: services and prices, opening hours, FAQ.
@@ -32,10 +41,10 @@ This page describes what works in the app today and where it differs from the We
 | 4. Duration + buffer | `booking.js` → `endsAt` |
 | 5. Blocked after N no-shows, owner can unblock | `owner.js` → `PATCH /bookings/:id`, `PATCH /clients/:id` |
 | 6. Max upcoming bookings per client | `booking.js` → `createBooking` |
-| 7. Only the owner changes prices/services/staff | `auth.js` → `requireOwner` |
+| 7. Only the owner changes prices/services/staff | `auth.js` → `requireRole('owner')`; staff routes only touch their own calendar |
 | 8. Phone required; one phone = one client per salon | `http.js` → `phone()`, unique `(salonId, phone)` |
 | 10. Prices shown = prices paid, payment in salon | shown on the page and in the confirmation |
-| 11. Paused salons can't take online bookings | `booking.js` → `onlineBookingOpen` (status set by admin later) |
+| 11. Paused salons can't take online bookings | `booking.js` → `onlineBookingOpen` (the admin sets it on /admin) |
 | 12. Salon owns its client list, export any time | `GET /clients/export.csv` |
 | 13. Phones only for booking messages; separate marketing box | unticked checkbox, `marketingConsent` |
 
@@ -48,6 +57,5 @@ This page describes what works in the app today and where it differs from the We
 ## Not built yet
 
 - WhatsApp/email reminders (rule 9) and confirmation messages. The client sees the manage link on screen for now.
-- Staff logins (staff exist, but only the owner logs in).
-- Platform admin panel (suspend unpaid salons, usage statistics) and subscription payments.
+- Subscription payments (the admin pauses unpaid salons by hand for now).
 - Automatic deletion 30 days after a salon leaves (rule 12).

@@ -1,7 +1,7 @@
 // Creates backend/.env from .env.example the first time, so a classmate who just
 // cloned the repo doesn't have to make it by hand. If .env already exists, it only
 // ADDS settings that are new in .env.example; it never changes values you have set.
-// It also fills JWT_SECRET with a random value (the secret that signs login cookies).
+// It also fills SESSION_SECRET with a random value (the secret that protects login sessions).
 import { randomBytes } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -30,7 +30,7 @@ if (existsSync(envFile)) {
   console.log('Created backend/.env from .env.example.')
 }
 
-// Give JWT_SECRET a random value if it's empty.
-env = env.replace(/^JWT_SECRET=\s*(""|'')?\s*$/m, () => `JWT_SECRET="${randomBytes(48).toString('hex')}"`)
+// Give SESSION_SECRET a random value if it's empty.
+env = env.replace(/^SESSION_SECRET=\s*(""|'')?\s*$/m, () => `SESSION_SECRET="${randomBytes(48).toString('hex')}"`)
 
 writeFileSync(envFile, env)

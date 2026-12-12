@@ -2,7 +2,6 @@
 // No login: clients book with name + phone only (rules-and-flows.md, Flow 2 and 3).
 import { Router } from 'express'
 import { prisma } from '../db.js'
-import { currentUser } from '../lib/auth.js'
 import { badRequest, bool, dateString, email, HttpError, notFound, phone, text, timeOfDay } from '../lib/http.js'
 import { createBooking, freeSlots, onlineBookingOpen, rescheduleBooking } from '../lib/booking.js'
 import { rateLimit } from '../lib/rateLimit.js'
@@ -15,8 +14,7 @@ async function salonBySlug(req, slug) {
   const salon = await prisma.salon.findUnique({ where: { slug: String(slug).toLowerCase() } })
   if (!salon || salon.deletedAt) throw notFound('This salon page does not exist.')
   if (!salon.published) {
-    const user = await currentUser(req)
-    if (user?.salonId !== salon.id) throw notFound('This salon page is not published yet.')
+    if (req.user?.salonId !== salon.id) throw notFound('This salon page is not published yet.')
   }
   return salon
 }
@@ -83,8 +81,8 @@ router.get('/salons/:slug/slots', async (req, res) => {
   res.json({ slots: slots.map((s) => ({ time: s.time })) })
 })
 
-// Booking spam protection: 10 booking attempts per hour per visitor.
-const bookingLimit = rateLimit({ max: 10, windowMs: 60 * 60 * 1000, message: 'Too many booking attempts. Please call the salon.' })
+// Booking spam protection: 10 booking attempts per hour per visitor (BOOKING_LIMIT_PER_HOUR in .env).
+const bookingLimit = rateLimit({ max: Number(process.env.BOOKING_LIMIT_PER_HOUR) || 10, windowMs: 60 * 60 * 1000, message: 'Too many booking attempts. Please call the salon.' })
 
 router.post('/salons/:slug/bookings', bookingLimit, async (req, res) => {
   const salon = await salonBySlug(req, req.params.slug)

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { api } from '../../api.js'
+import { useAuth } from '../../auth.jsx'
 
 const MENU = [
   { to: '/dashboard', label: 'Bookings', end: true },
@@ -17,6 +18,7 @@ const MENU = [
 
 function DashboardLayout() {
   const navigate = useNavigate()
+  const { signOut } = useAuth()
   const [salon, setSalon] = useState(null)
   const [error, setError] = useState('')
 
@@ -35,7 +37,7 @@ function DashboardLayout() {
   }, [reload])
 
   async function logout() {
-    await api('/auth/logout', { method: 'POST' })
+    await signOut()
     navigate('/')
   }
 
@@ -63,7 +65,7 @@ function DashboardLayout() {
             {salon.published ? 'Open my booking page ↗' : 'Preview my page ↗'}
           </a>
           <button className="btn btn--plain btn--small" style={{ color: 'var(--cream)' }} onClick={logout}>
-            Log out
+            Sign out
           </button>
         </div>
       </aside>
